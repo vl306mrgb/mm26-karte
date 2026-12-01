@@ -194,6 +194,30 @@
   .kpi.ant td.l { text-align: left; }
   .kpi.ant td.l span { display: inline-block; width: 7px; height: 7px; margin-right: 2px; vertical-align: 0; border-radius: 1px; }
   .kpi.ant td.auf { color: #2E9E44; } .kpi.ant td.ab { color: #E02020; } .kpi.ant td.na { color: #9a9a9a; font-weight: 400; }
+  .abc .abct { display: flex; gap: 6px; align-items: center; margin: 2px 0 4px; }
+  .abc .sw { display: inline-flex; border: 1px solid #bbb; border-radius: 5px; overflow: hidden; flex: none; }
+  .abc .sw b { font-size: 11px; padding: 3px 9px; font-weight: 600; color: #333; }
+  .abc .sw b.on { background: #1F3864; color: #fff; }
+  .abc select { flex: 1; min-width: 0; font-size: 12px; padding: 3px; }
+  .abc .abcp { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .abc .abcg { display: grid; grid-template-columns: 14px repeat(3, minmax(0, 1fr)); gap: 3px; }
+  .abc .hx { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; align-self: center; }
+  .abc .zc { border-radius: 5px; padding: 3px 3px 4px; min-width: 0; }
+  .abc .zc .k { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; }
+  .abc .zc .s { font-size: 9.5px; margin-bottom: 2px; }
+  .abc .zc .a { display: flex; justify-content: space-between; gap: 2px; font-size: 9.5px; line-height: 1.35; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  .abc .zc .a span { overflow: hidden; text-overflow: ellipsis; }
+  .abc .z-g { background: #EAF3DE; color: #27500A; } .abc .z-o { background: #FAEEDA; color: #633806; }
+  .abc .z-r { background: #FCEBEB; color: #791F1F; } .abc .z-n { background: #F1EFE8; color: #444441; }
+  .abc .zc .a em { font-style: normal; } .abc .zc .a em.up { color: #2E7D32; } .abc .zc .a em.dn { color: #C62828; }
+  .abc .leg { display: flex; gap: 8px; flex-wrap: wrap; font-size: 9.5px; color: var(--muted); margin-top: 5px; }
+  .abc .leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+  .bcg svg { width: 100%; display: block; margin-top: 2px; }
+  .bcg table { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 4px; }
+  .bcg th { font-size: 8.5px; color: var(--muted); font-weight: 400; text-align: right; padding: 0 2px; }
+  .bcg td { text-align: right; padding: 1px 2px; border-top: 1px solid #eee; font-weight: 700; white-space: nowrap; }
+  .bcg td.l { text-align: left; } .bcg td.l i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; }
+  .bcg td.up { color: #2E7D32; } .bcg td.dn { color: #C62828; }
   .hbtn { background: rgba(255,255,255,.15); color: #fff; font-size: 14px; padding: 6px 9px; border-radius: 7px; }
   .mhdzeile { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 2px -2px; }
   .mhdbtn { font-size: 14px; padding: 6px 10px; }
@@ -1257,6 +1281,99 @@ function anteilKachel(titel, k) {  // доли чеков по группам: �
   });
   return h + '</table>' + aChart(k.a || [], k.b || []) + '<div class="note unote">% чеков · пары: светлее — год назад</div></div>';
 }
+let ABC_P = "month", ABC_G = "Все";
+const ABC_FARBE = { AX: "g", AY: "g", BX: "g", CX: "g", AZ: "o", CZ: "r", BY: "n", BZ: "n", CY: "n" };
+function abcInner() {             // ABC-XYZ: 3x3, в клетке 5 артикулов (YtY и класс год назад)
+  const A = DATA.dash.abc;
+  if (!A || !A.r) return '<h4>ABC-XYZ артикулов</h4><div class="note">данные появятся после следующего запуска</div>';
+  const R = (A.r[ABC_G] || {})[ABC_P] || {};
+  const f1 = (v) => dez(Math.abs(v), 1);
+  const pc = (v) => v === null || v === undefined ? '<em>нов.</em>' : '<em class="' + (v >= 0 ? "up" : "dn") + '">' + (v >= 0 ? "+" : "−") + Math.abs(v) + '%</em>';
+  let h = '<h4>ABC-XYZ артикулов</h4><div class="abct"><span class="sw">' +
+    '<b class="' + (ABC_P === "month" ? "on" : "") + '" onclick="abcSet(\'month\')">Месяц</b>' +
+    '<b class="' + (ABC_P === "year" ? "on" : "") + '" onclick="abcSet(\'year\')">Год</b></span>' +
+    '<select onchange="abcGr(this.value)">' + A.g.map(g => '<option value="' + esc(g) + '"' + (g === ABC_G ? " selected" : "") + '>' + esc(g) +
+      (A.s && A.s[g] !== undefined ? " · " + dez(A.s[g], 1) + "%" : "") + '</option>').join("") + '</select></div>' +
+    '<div class="abcp">' + esc((A.lab || {})[ABC_P] || "") + ' · в скобках YtY и класс год назад</div>' +
+    '<div class="abcg"><div></div><div class="hx">X</div><div class="hx">Y</div><div class="hx">Z</div>';
+  ["A", "B", "C"].forEach(a => {
+    h += '<div class="hx">' + a + '</div>';
+    ["X", "Y", "Z"].forEach(x => {
+      const c = R[a + x], cl = "zc z-" + ABC_FARBE[a + x];
+      if (!c) { h += '<div class="' + cl + '"><div class="k"><span>' + a + x + '</span><span>0</span></div><div class="s">—</div></div>'; return; }
+      h += '<div class="' + cl + '"><div class="k"><span>' + a + x + '</span><span>' + c.n + '</span></div>' +
+        '<div class="s">' + (c.anteil === null ? "—" : dez(c.anteil, 1) + "%") + ' (' + (c.yty === null || c.yty === undefined ? "—" : (c.yty >= 0 ? "+" : "−") + f1(c.yty) + "%") + ')</div>' +
+        c.top.map(t => '<div class="a"><span>' + esc(t[0]) + '</span><span>(' + pc(t[1]) + (t[2] ? " " + t[2] : "") + ')</span></div>').join("") + '</div>';
+    });
+  });
+  return h + '</div><div class="leg"><span><i class="z-g"></i>удержание и развитие</span><span><i class="z-o"></i>анализ</span>' +
+    '<span><i class="z-r"></i>стоп</span><span><i class="z-n"></i>прочие</span></div>' +
+    '<div class="note unote">A — 80% оборота, B — 15%, C — 5% · X/Y/Z — колебания недель до 50% / до 100% / больше · в клетке — число артикулов, доля оборота (YtY)</div>';
+}
+function abcKachel() { return '<div class="kpi breit abc" id="abcK">' + abcInner() + '</div>'; }
+function abcSet(p) { ABC_P = p; const e = document.getElementById("abcK"); if (e) e.innerHTML = abcInner(); }
+function abcGr(g) { ABC_G = g; const e = document.getElementById("abcK"); if (e) e.innerHTML = abcInner(); }
+let BCG_P = "year";
+const BCG_KURZ = { "Сладкое и выпечка": "Сладкое", "Колбасы и деликатесы": "Колбасы", "Молочка и охлаждёнка": "Молочка", "Овощи и фрукты": "Овощи" };
+const BCG_Q = { s: ["Звёзды", "#2E9E44"], c: ["Дойные коровы", "#1F3864"], q: ["Вопросы", "#C98A0B"], d: ["Собаки", "#8a8a8a"] };
+function bcgInner() {             // BCG: x - доля группы в обороте, y - рост YtY; линии - средняя доля и рост магазина
+  const A = DATA.dash.abc, B = A && A.bcg ? A.bcg[BCG_P] : null;
+  const kopf = '<h4>Группы: BCG-матрица</h4><div class="abct"><span class="sw">' +
+    '<b class="' + (BCG_P === "month" ? "on" : "") + '" onclick="bcgSet(\'month\')">Месяц</b>' +
+    '<b class="' + (BCG_P === "year" ? "on" : "") + '" onclick="bcgSet(\'year\')">Год</b></span></div>';
+  if (!B || !B.g || !B.g.length) return kopf + '<div class="note">данные появятся после следующего запуска</div>';
+  const G = B.g.filter(g => g.yty !== null && g.yty !== undefined);
+  const W = 360, H = 230, l = 30, r = 8, t = 8, b = 20;
+  const xmax = Math.max(20, Math.ceil(Math.max(...G.map(g => g.anteil)) / 5) * 5 + 2);
+  const ys = G.map(g => g.yty).concat([B.markt || 0]);
+  let ymin = Math.min(...ys), ymax = Math.max(...ys);
+  const pad = Math.max(3, (ymax - ymin) * 0.15); ymin = Math.floor((ymin - pad) / 5) * 5; ymax = Math.ceil((ymax + pad) / 5) * 5;
+  const X = v => l + (W - l - r) * v / xmax, Y = v => t + (H - t - b) * (ymax - v) / (ymax - ymin);
+  const mx = B.mitte || 10, my = B.markt || 0;
+  const quad = g => g.anteil >= mx ? (g.yty >= my ? "s" : "c") : (g.yty >= my ? "q" : "d");
+  const rmax = Math.max(...G.map(g => g.roh || 0)) || 1;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+  [["s", X(mx), t, W - r - X(mx), Y(my) - t], ["c", X(mx), Y(my), W - r - X(mx), H - b - Y(my)],
+   ["q", l, t, X(mx) - l, Y(my) - t], ["d", l, Y(my), X(mx) - l, H - b - Y(my)]].forEach(([k, x, y, w, h]) => {
+    s += '<rect x="' + x + '" y="' + y + '" width="' + Math.max(0, w) + '" height="' + Math.max(0, h) + '" fill="' + BCG_Q[k][1] + '" fill-opacity="0.06"/>' +
+      '<text x="' + (k === "s" || k === "c" ? x + w - 3 : x + 3) + '" y="' + (k === "s" || k === "q" ? y + 10 : y + h - 4) + '" font-size="8.5" font-weight="700" fill="' + BCG_Q[k][1] + '" fill-opacity="0.75" text-anchor="' + (k === "s" || k === "c" ? "end" : "start") + '">' + BCG_Q[k][0] + '</text>';
+  });
+  for (let v = ymin; v <= ymax; v += (ymax - ymin > 40 ? 10 : 5))
+    s += '<text x="' + (l - 3) + '" y="' + (Y(v) + 3) + '" font-size="8" text-anchor="end" fill="#888">' + (v > 0 ? "+" : "") + v + '%</text>';
+  for (let v = 0; v <= xmax; v += 5)
+    s += '<text x="' + X(v) + '" y="' + (H - 7) + '" font-size="8" text-anchor="middle" fill="#888">' + v + '%</text>';
+  s += '<line x1="' + X(mx) + '" x2="' + X(mx) + '" y1="' + t + '" y2="' + (H - b) + '" stroke="#999" stroke-dasharray="3 3"/>' +
+    '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(my) + '" y2="' + Y(my) + '" stroke="#999" stroke-dasharray="3 3"/>' +
+    '<text x="' + (W - r) + '" y="' + (Y(my) - 3) + '" font-size="7.5" text-anchor="end" fill="#777">магазин ' + (my >= 0 ? "+" : "−") + dez(Math.abs(my), 1) + '%</text>' +
+    '<text x="' + (W - r) + '" y="' + (H - 1) + '" font-size="7.5" text-anchor="end" fill="#777">доля оборота →</text>';
+  const P = G.map(g => ({ g, cx: X(g.anteil), cy: Y(g.yty), rad: 4 + 14 * Math.sqrt((g.roh || 0) / rmax), q: BCG_Q[quad(g)][1] }));
+  P.slice().sort((a, b) => b.rad - a.rad).forEach(p => {
+    s += '<circle cx="' + p.cx + '" cy="' + p.cy + '" r="' + p.rad + '" fill="' + p.q + '" fill-opacity="0.35" stroke="' + p.q + '" stroke-width="1.2"/>';
+  });
+  const belegt = P.map(p => [p.cx - p.rad * 0.7, p.cy - p.rad * 0.7, p.cx + p.rad * 0.7, p.cy + p.rad * 0.7]);   // ядра пузырей
+  const frei = (z) => z[0] >= l && z[2] <= W - r && z[1] >= t && z[3] <= H - b &&
+    !belegt.some(o => z[0] < o[2] && z[2] > o[0] && z[1] < o[3] && z[3] > o[1]);
+  P.slice().sort((a, b) => a.cx - b.cx).forEach(p => {             // подпись: справа, слева, сверху, снизу - где свободно
+    const txt = BCG_KURZ[p.g.n] || p.g.n, tw = txt.length * 4.8 + 2, th = 9;
+    const opt = [[p.cx + p.rad + 2, p.cy + 3, "start", [p.cx + p.rad + 1, p.cy - 6, p.cx + p.rad + 2 + tw, p.cy + 4]],
+                 [p.cx - p.rad - 2, p.cy + 3, "end", [p.cx - p.rad - 2 - tw, p.cy - 6, p.cx - p.rad - 1, p.cy + 4]],
+                 [p.cx, p.cy - p.rad - 3, "middle", [p.cx - tw / 2, p.cy - p.rad - 3 - th, p.cx + tw / 2, p.cy - p.rad - 2]],
+                 [p.cx, p.cy + p.rad + 9, "middle", [p.cx - tw / 2, p.cy + p.rad + 1, p.cx + tw / 2, p.cy + p.rad + 10]]];
+    const o = opt.find(x => frei(x[3])) || opt[0];
+    belegt.push(o[3]);
+    s += '<text x="' + o[0] + '" y="' + o[1] + '" font-size="8.5" font-weight="700" fill="#222" text-anchor="' + o[2] + '" stroke="#fff" stroke-width="2.2" paint-order="stroke">' + esc(txt) + '</text>';
+  });
+  s += '</svg>';
+  const tab = '<table><tr><th style="text-align:left">группа</th><th>доля</th><th>YtY</th><th>маржа</th><th>прибыль</th></tr>' +
+    B.g.map(g => '<tr><td class="l"><i style="background:' + BCG_Q[g.yty === null || g.yty === undefined ? "d" : quad(g)][1] + '"></i>' + esc(BCG_KURZ[g.n] || g.n) + '</td>' +
+      '<td>' + dez(g.anteil, 1) + '%</td><td class="' + (g.yty === null || g.yty === undefined ? "" : (g.yty >= my ? "up" : "dn")) + '">' +
+      (g.yty === null || g.yty === undefined ? "—" : (g.yty >= 0 ? "+" : "−") + dez(Math.abs(g.yty), 1) + "%") + '</td>' +
+      '<td>' + (g.marge === null || g.marge === undefined ? "—" : dez(g.marge, 1) + "%") + '</td><td>' + (g.roh ? tE(g.roh) : "—") + '</td></tr>').join("") + '</table>';
+  return kopf + '<div class="abcp">' + esc((A.lab || {})[BCG_P] || "") + ' · пузырь — валовая прибыль</div>' + s + tab +
+    '<div class="note unote">линии: средняя доля (' + dez(mx, 1) + '%) и рост магазина · маржа по ценам каталога (Preis без НДС − EK), без акций и уценки</div>';
+}
+function bcgKachel() { return '<div class="kpi breit abc bcg" id="bcgK">' + bcgInner() + '</div>'; }
+function bcgSet(p) { BCG_P = p; const e = document.getElementById("bcgK"); if (e) e.innerHTML = bcgInner(); }
 function tagInfo() {             // день недели и номер дня в году (по дате телефона)
   const t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(t.getFullYear(), 0, 1)) / 864e5) + 1;
   return ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][t.getDay()] + " · день " + n;
@@ -1292,6 +1409,8 @@ function zeigeDash() {
   h += kachel3("FTE (среднее)", K.fte, (v) => v === null || v === undefined ? "—" : dez(v, 1), (v) => dez(v, 1),
     { breit: true, inv: true, chart: st, note: "часов за месяц: " + zahl0(st.m) + " ч · оборот на час: " + zahl0(es.m) + " €/ч",
       cnote: "часов в месяц по плану" });
+  h += abcKachel();
+  h += bcgKachel();
   h += '</div><div class="klein" style="text-align:center;margin-top:8px">посчитано ' + esc(D.stand) + '</div>';
   $("out").innerHTML = h;
   window.scrollTo({ top: 0 });
