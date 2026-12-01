@@ -161,6 +161,22 @@
   .kpi.sl td.k { font-weight: 800; width: 22px; }
   .kpi svg.mini, .kpi svg.gross { width: 100%; display: block; margin-top: 5px; }
   .kpi .note { font-size: 10.5px; color: var(--muted); margin-top: 3px; text-align: center; }
+  .ublk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .ub { border: 2.5px solid #9a9a9a; border-radius: 5px; padding: 3px 4px 4px; min-width: 0; }
+  .ub.gut { border-color: #2E9E44; } .ub.schl { border-color: #E02020; }
+  .ub .ubt { font-size: 11px; font-weight: 700; }
+  .ub .ubw { font-size: 21px; font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; }
+  .ub .ubv { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 2px; }
+  .ub .vz { display: flex; align-items: center; gap: 2px; font-size: 10.5px; font-weight: 700; line-height: 1.15; min-width: 0; }
+  .ub .vz .pf { font-size: 15px; }
+  .ub .vz i { display: block; font-style: normal; font-weight: 700; font-size: 9.5px; color: #111; }
+  .ub .vz.up .pf { color: #2E9E44; } .ub .vz.dn .pf { color: #E02020; } .ub .vz.na { color: #9a9a9a; font-weight: 400; }
+  .ukreise { grid-column: 2 / span 2; display: flex; justify-content: flex-end; gap: 4px; margin-top: 1px; }
+  .ukreise span { width: 27px; height: 27px; border-radius: 50%; border: 2.5px solid #bdbdbd; display: flex;
+    align-items: center; justify-content: center; font-size: 9.5px; font-weight: 700; color: #111; box-sizing: border-box; }
+  .ukreise span.gut { border-color: #2E9E44; } .ukreise span.schl { border-color: #E02020; }
+  .ukreise span.offen { border-color: #bdbdbd; background: #eee; }
+  .kpi .note.unote { font-size: 8.5px; margin-top: 1px; }
   .hbtn { background: rgba(255,255,255,.15); color: #fff; font-size: 14px; padding: 6px 9px; border-radius: 7px; }
   .mhdzeile { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 2px -2px; }
   .mhdbtn { font-size: 14px; padding: 6px 10px; }
@@ -390,7 +406,7 @@ function bereit() {
   setTimeout(mhdSync, 2500);
   setTimeout(fotosVorladen, 1500);
   $("info").innerHTML = "";
-  $("stand").innerHTML = "данные: " + esc(DATA.stand) + "<br>KW " + esc(DATA.kw);
+  $("stand").innerHTML = "данные: " + esc(DATA.stand) + "<br>KW " + esc(DATA.kw) + " · " + tagInfo();
   $("app").style.display = "";
   $("suchform").addEventListener("submit", (e) => { e.preventDefault(); suche($("code").value); $("code").blur(); });
   if ("BarcodeDetector" in window) {
@@ -1075,7 +1091,7 @@ function jdelta(d, inv, pkt) {
   const gut = inv ? d < 0 : d > 0;
   return '<em class="' + (gut ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + dez(Math.abs(d), 1) + (pkt ? " п." : "%") + ' к пр. году</em>';
 }
-function dChart(a, b, klein, teiler) {
+function dChart(a, b, klein, teiler, lab) {
   const W = klein ? 170 : 360, H = klein ? 78 : 120, M = DATA.dash.monate;
   const t = teiler || 1, A = a.map(x => x === null ? null : x / t), B = b.map(x => x === null ? null : x / t);
   const alle = A.concat(B).filter(x => x !== null);
@@ -1095,6 +1111,11 @@ function dChart(a, b, klein, teiler) {
     if (v !== null) s += '<rect x="' + (x + w / 2) + '" y="' + y(v) + '" width="' + (w / 2) + '" height="' + Math.max(0, H - bt - y(v)) + '" fill="' + (i === 12 ? "#7F93B8" : "#1F3864") + '"/>';
     if (!klein || i % 3 === 0) s += '<text x="' + (x + w / 2) + '" y="' + (H - 3) + '" font-size="' + (klein ? 8 : 9) + '" text-anchor="middle" fill="#666">' + esc(M[i]) + '</text>';
   });
+  if (lab) {                     // сравнение последнего месяца с прошлым годом - белым на столбцах
+    const cx = W - 1, yb = H - bt;
+    s += '<text x="' + cx + '" y="' + (yb - 13) + '" font-size="9" font-weight="700" text-anchor="end" fill="#fff" stroke="#1F3864" stroke-width="1.4" paint-order="stroke">' + lab[0] + '</text>' +
+      '<text x="' + cx + '" y="' + (yb - 3) + '" font-size="9" font-weight="700" text-anchor="end" fill="#fff" stroke="#1F3864" stroke-width="1.4" paint-order="stroke">' + lab[1] + '</text>';
+  }
   return s + '</svg>';
 }
 function kachel(titel, k, f, opt) {
@@ -1106,6 +1127,51 @@ function kachel(titel, k, f, opt) {
     (opt.note ? '<div class="note">' + opt.note + '</div>' : '') +
     dChart(k.a, k.b, !opt.breit, opt.teiler) + (opt.breit && opt.cnote ? '<div class="note">' + opt.cnote + '</div>' : '') + '</div>';
 }
+function tE(v) {                 // т€ коротко: 3 970т, 401т, 10,0т
+  if (v === null || v === undefined) return "—";
+  const t = v / 1000;
+  return nbsp((Math.abs(t) >= 100 ? Math.round(t) : t.toFixed(1)).toString()).replace(".", ",") + "т";
+}
+function tA(v) {                 // разница в т€: от 10т целыми (+20т), меньше - с десятой (+0,4т)
+  const t = v / 1000;
+  return (Math.abs(t) >= 10 ? nbsp(Math.round(t)) : t.toFixed(1).replace(".", ",")) + "т";
+}
+function vglZ(lbl, p, abs) {     // строка сравнения: стрелка, YtY/MoM/WoW, %, абсолют
+  if (p === null || p === undefined) return '<div class="vz na"><span><i>' + lbl + '</i>—</span></div>';
+  const up = p >= 0;
+  return '<div class="vz ' + (up ? "up" : "dn") + '"><span class="pf">' + (up ? "▲" : "▼") + '</span><span><i>' + lbl + '</i>' +
+    (up ? "+" : "−") + dez(Math.abs(p), 1) + "%" +
+    (abs === null || abs === undefined ? "" : "<br>" + (abs >= 0 ? "+" : "−") + tA(Math.abs(abs))) + '</span></div>';
+}
+function uBlock(titel, wert, p1, a1, l2, p2, a2) {
+  const cls = p1 === null || p1 === undefined ? "" : (p1 >= 0 ? " gut" : " schl");    // рамка - по YtY
+  return '<div class="ub' + cls + '"><div class="ubt">' + titel + '</div><div class="ubw">' + tE(wert) + '</div>' +
+    '<div class="ubv">' + vglZ("YtY", p1, a1) + (l2 ? vglZ(l2, p2, a2) : "<div></div>") + '</div></div>';
+}
+function umsatzKachel(k, w) {
+  const df = (a, b) => (a === null || a === undefined || b === null || b === undefined) ? null : a - b;
+  let h = '<div class="kpi breit"><div class="ublk">' +
+    uBlock("Year", k.j, k.djj, df(k.j, k.vjj)) +
+    uBlock("Month", k.m, k.dj, df(k.m, k.vj), "MoM", k.dm, df(k.m, k.vm)) +
+    (w ? uBlock("Week", w.w, w.dj, df(w.w, w.vj), "WoW", w.dw, df(w.w, w.vw)) : '<div></div>');
+  if (w && w.kreise && w.kreise.length) {
+    const tg = ["пн", "вт", "ср", "чт", "пт", "сб"];
+    h += '<div class="ukreise">' + w.kreise.map((c, i) => {
+      const cls = !c.fertig ? "offen" : (c.v === null || c.vj === null ? "" : (c.v >= c.vj ? "gut" : "schl"));
+      const txt = c.v === null ? "—" : (c.v / 1000).toFixed(1).replace(".", ",");
+      return '<span class="' + cls + '" title="' + tg[i] + " " + c.d.slice(8, 10) + "." + c.d.slice(5, 7) + '">' + txt + '</span>';
+    }).join("") + '</div>';
+  }
+  const n = k.a.length - 1, a = k.a[n], b = k.b[n];
+  const lab = (a !== null && b !== null && k.dj !== null && k.dj !== undefined)
+    ? [(k.dj >= 0 ? "+" : "−") + dez(Math.abs(k.dj), 1) + "%", (a - b >= 0 ? "+" : "−") + tA(Math.abs(a - b))] : null;
+  return h + '</div>' + dChart(k.a, k.b, false, 1000, lab) +
+    '<div class="note unote">13 мес., т€ · тёмное — этот год, светлое — год назад · ось не с нуля</div></div>';
+}
+function tagInfo() {             // день недели и номер дня в году (по дате телефона)
+  const t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(t.getFullYear(), 0, 1)) / 864e5) + 1;
+  return ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][t.getDay()] + " · день " + n;
+}
 function zeigeDash() {
   modus("d");
   AKTUELL = null;
@@ -1114,7 +1180,7 @@ function zeigeDash() {
   if (!D) { $("out").innerHTML = '<div class="msg">Дашборд появится после следующего запуска планограммы.</div>'; return; }
   const K = D.k;
   let h = '<div class="periode">мес <b>' + esc(D.per_m) + '</b> · год <b>' + esc(D.per_j) + '</b></div><div class="dgrid">';
-  h += kachel("", K.umsatz, eur, { breit: true, teiler: 1000, cnote: "13 месяцев, т€ · тёмное — этот год, светлое — тот же месяц год назад · ось не с нуля" });
+  h += umsatzKachel(K.umsatz, D.woche);
   h += kachel("Трафик, чеков", K.traffic, zahl0);
   h += kachel("Средний чек, €", K.bon, (v) => dez(v, 2));
   h += kachel("Доля промо", K.promo, (v) => v === null || v === undefined ? "—" : dez(v, 1) + "%", { inv: true, pkt: true });
