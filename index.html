@@ -172,8 +172,8 @@
   .ub .vz i { display: block; font-style: normal; font-weight: 700; font-size: 9.5px; color: #111; }
   .ub .vz.up .pf { color: #2E9E44; } .ub .vz.dn .pf { color: #E02020; } .ub .vz.na { color: #9a9a9a; font-weight: 400; }
   .ukreise { grid-column: 2 / span 2; display: flex; justify-content: flex-end; gap: 4px; margin-top: 1px; }
-  .ukreise span { width: 27px; height: 27px; border-radius: 50%; border: 2.5px solid #bdbdbd; display: flex;
-    align-items: center; justify-content: center; font-size: 9.5px; font-weight: 700; color: #111; box-sizing: border-box; }
+  .ukreise span { width: 23px; height: 23px; border-radius: 50%; border: 2px solid #bdbdbd; display: flex;
+    align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; color: #111; box-sizing: border-box; }
   .ukreise span.gut { border-color: #2E9E44; } .ukreise span.schl { border-color: #E02020; }
   .ukreise span.offen { border-color: #bdbdbd; background: #eee; }
   .kpi .note.unote { font-size: 8.5px; margin-top: 1px; }
@@ -406,7 +406,7 @@ function bereit() {
   setTimeout(mhdSync, 2500);
   setTimeout(fotosVorladen, 1500);
   $("info").innerHTML = "";
-  $("stand").innerHTML = "данные: " + esc(DATA.stand) + "<br>KW " + esc(DATA.kw) + " · " + tagInfo();
+  $("stand").innerHTML = "данные: " + esc(DATA.stand) + "<br>KW " + esc(DATA.kw) + " <span style=\"white-space:nowrap\">" + tagInfo() + "</span>";
   $("app").style.display = "";
   $("suchform").addEventListener("submit", (e) => { e.preventDefault(); suche($("code").value); $("code").blur(); });
   if ("BarcodeDetector" in window) {
@@ -1111,11 +1111,12 @@ function dChart(a, b, klein, teiler, lab) {
     if (v !== null) s += '<rect x="' + (x + w / 2) + '" y="' + y(v) + '" width="' + (w / 2) + '" height="' + Math.max(0, H - bt - y(v)) + '" fill="' + (i === 12 ? "#7F93B8" : "#1F3864") + '"/>';
     if (!klein || i % 3 === 0) s += '<text x="' + (x + w / 2) + '" y="' + (H - 3) + '" font-size="' + (klein ? 8 : 9) + '" text-anchor="middle" fill="#666">' + esc(M[i]) + '</text>';
   });
-  if (lab) {                     // сравнение последнего месяца с прошлым годом - белым на столбцах
-    const cx = W - 1, yb = H - bt;
-    s += '<text x="' + cx + '" y="' + (yb - 13) + '" font-size="9" font-weight="700" text-anchor="end" fill="#fff" stroke="#1F3864" stroke-width="1.4" paint-order="stroke">' + lab[0] + '</text>' +
-      '<text x="' + cx + '" y="' + (yb - 3) + '" font-size="9" font-weight="700" text-anchor="end" fill="#fff" stroke="#1F3864" stroke-width="1.4" paint-order="stroke">' + lab[1] + '</text>';
-  }
+  if (lab) lab.forEach((l, i) => {       // сравнение с прошлым годом - белым на столбцах
+    if (!l) return;
+    const cx = lx + i * bw + bw / 2, yb = H - bt;
+    const tx = (yy, v) => '<text x="' + cx + '" y="' + yy + '" font-size="7.5" font-weight="700" text-anchor="middle" fill="#fff" stroke="#1F3864" stroke-width="1.3" paint-order="stroke">' + v + '</text>';
+    s += tx(yb - 11, l[0]) + tx(yb - 3, l[1]);
+  });
   return s + '</svg>';
 }
 function kachel(titel, k, f, opt) {
@@ -1136,17 +1137,24 @@ function tA(v) {                 // разница в т€: от 10т целы�
   const t = v / 1000;
   return (Math.abs(t) >= 10 ? nbsp(Math.round(t)) : t.toFixed(1).replace(".", ",")) + "т";
 }
-function vglZ(lbl, p, abs) {     // строка сравнения: стрелка, YtY/MoM/WoW, %, абсолют
+function pctZ(p) {               // % : меньше 0,1 - с сотыми, чтобы не было «+0,0%» при -0,1т
+  const a = Math.abs(p);
+  return dez(a, a > 0 && a < 0.1 ? 2 : 1);
+}
+function vglZ(lbl, p, abs, wert) { // строка сравнения: стрелка, YtY/MoM/WoW, %, абсолют; знак - по абсолюту
+  const da = abs !== null && abs !== undefined;
+  if (da && wert !== null && wert !== undefined && wert - abs) p = 100 * abs / Math.abs(wert - abs);
   if (p === null || p === undefined) return '<div class="vz na"><span><i>' + lbl + '</i>—</span></div>';
-  const up = p >= 0;
+  const up = da ? abs >= 0 : p >= 0;
   return '<div class="vz ' + (up ? "up" : "dn") + '"><span class="pf">' + (up ? "▲" : "▼") + '</span><span><i>' + lbl + '</i>' +
-    (up ? "+" : "−") + dez(Math.abs(p), 1) + "%" +
-    (abs === null || abs === undefined ? "" : "<br>" + (abs >= 0 ? "+" : "−") + tA(Math.abs(abs))) + '</span></div>';
+    (up ? "+" : "−") + pctZ(p) + "%" +
+    (da ? "<br>" + (up ? "+" : "−") + tA(Math.abs(abs)) : "") + '</span></div>';
 }
 function uBlock(titel, wert, p1, a1, l2, p2, a2) {
-  const cls = p1 === null || p1 === undefined ? "" : (p1 >= 0 ? " gut" : " schl");    // рамка - по YtY
+  const g = a1 !== null && a1 !== undefined ? a1 : p1;                                     // рамка - по YtY
+  const cls = g === null || g === undefined ? "" : (g >= 0 ? " gut" : " schl");
   return '<div class="ub' + cls + '"><div class="ubt">' + titel + '</div><div class="ubw">' + tE(wert) + '</div>' +
-    '<div class="ubv">' + vglZ("YtY", p1, a1) + (l2 ? vglZ(l2, p2, a2) : "<div></div>") + '</div></div>';
+    '<div class="ubv">' + vglZ("YtY", p1, a1, wert) + (l2 ? vglZ(l2, p2, a2, wert) : "<div></div>") + '</div></div>';
 }
 function umsatzKachel(k, w) {
   const df = (a, b) => (a === null || a === undefined || b === null || b === undefined) ? null : a - b;
@@ -1162,9 +1170,12 @@ function umsatzKachel(k, w) {
       return '<span class="' + cls + '" title="' + tg[i] + " " + c.d.slice(8, 10) + "." + c.d.slice(5, 7) + '">' + txt + '</span>';
     }).join("") + '</div>';
   }
-  const n = k.a.length - 1, a = k.a[n], b = k.b[n];
-  const lab = (a !== null && b !== null && k.dj !== null && k.dj !== undefined)
-    ? [(k.dj >= 0 ? "+" : "−") + dez(Math.abs(k.dj), 1) + "%", (a - b >= 0 ? "+" : "−") + tA(Math.abs(a - b))] : null;
+  const lab = k.a.map((a, i) => {            // сравнение с тем же месяцем год назад - на каждом столбце
+    const b = k.b[i];
+    if (a === null || b === null || !b) return null;
+    const up = a - b >= 0;
+    return [(up ? "+" : "−") + pctZ(100 * (a - b) / Math.abs(b)) + "%", (up ? "+" : "−") + tA(Math.abs(a - b))];
+  });
   return h + '</div>' + dChart(k.a, k.b, false, 1000, lab) +
     '<div class="note unote">13 мес., т€ · тёмное — этот год, светлое — год назад · ось не с нуля</div></div>';
 }
