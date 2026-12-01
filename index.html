@@ -188,6 +188,12 @@
   .ub3 .v3.up b { color: #2E9E44; } .ub3 .v3.dn b { color: #E02020; } .ub3 .v3.na b { color: #9a9a9a; font-weight: 400; }
   .kpi.breit .ub3 .t { font-size: 11px; } .kpi.breit .ub3 .w { font-size: 19px; }
   .kpi.breit .ub3 .v3 b { font-size: 11px; } .kpi.breit .ub3 .v3 i { font-size: 9.5px; }
+  .kpi.ant table { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 1px; }
+  .kpi.ant th { font-size: 8px; color: var(--muted); font-weight: 400; padding: 0 1px; text-align: right; }
+  .kpi.ant td { text-align: right; padding: 1px; border-top: 1px solid #eee; font-weight: 700; white-space: nowrap; }
+  .kpi.ant td.l { text-align: left; }
+  .kpi.ant td.l span { display: inline-block; width: 7px; height: 7px; margin-right: 2px; vertical-align: 0; border-radius: 1px; }
+  .kpi.ant td.auf { color: #2E9E44; } .kpi.ant td.ab { color: #E02020; } .kpi.ant td.na { color: #9a9a9a; font-weight: 400; }
   .hbtn { background: rgba(255,255,255,.15); color: #fff; font-size: 14px; padding: 6px 9px; border-radius: 7px; }
   .mhdzeile { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 2px -2px; }
   .mhdbtn { font-size: 14px; padding: 6px 10px; }
@@ -1214,6 +1220,43 @@ function kachel3(titel, k, f, fa, opt) {        // плитка: Year / Month / 
     (opt.note ? '<div class="note">' + opt.note + '</div>' : '') +
     dChart(ch.a, ch.b, !opt.breit, opt.teiler) + (opt.cnote ? '<div class="note unote">' + opt.cnote + '</div>' : '') + '</div>';
 }
+const AFARB = ["#1F3864", "#3E64A8", "#6E93CF", "#A8C1E6", "#D3E0F3"];
+function aChart(a, b) {          // 100%-столбцы: пары месяцев (светлее - год назад), сверху вниз - группы по порядку
+  const W = 170, H = 84, M = DATA.dash.monate, bt = 12, tp = 2, bw = W / 13, hh = H - bt - tp;
+  const saeule = (arr, x, w, op) => {
+    if (!arr) return "";
+    let y = tp, o = "";
+    arr.forEach((p, i) => {
+      const h = hh * (p || 0) / 100;
+      o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + Math.max(0, h) + '" fill="' + AFARB[i] + '"' + (op ? ' fill-opacity="' + op + '"' : '') + '/>';
+      y += h;
+    });
+    return o;
+  };
+  let s = '<svg class="mini" viewBox="0 0 ' + W + ' ' + H + '">';
+  for (let i = 0; i < 13; i++) {
+    const x = i * bw + 0.6, w = (bw - 2) / 2;
+    s += saeule(b[i], x, w, 0.45) + saeule(a[i], x + w + 0.5, w);
+    if (i % 3 === 0) s += '<text x="' + (x + w) + '" y="' + (H - 2) + '" font-size="8" text-anchor="middle" fill="#666">' + esc(M[i]) + '</text>';
+  }
+  return s + '</svg>';
+}
+function anteilKachel(titel, k) {  // доли чеков по группам: месяц и год с YtY в п.п. + 100%-график
+  if (!k || !k.lab) return '<div class="kpi ant"><h4>' + titel + '</h4><div class="note">данные появятся после следующего запуска</div></div>';
+  const pz = (v) => v === null || v === undefined ? "—" : dez(v, 1) + "%";
+  const dp = (x, y) => {
+    if (x === null || x === undefined || y === null || y === undefined) return '<td class="na">—</td>';
+    const d = x - y;
+    return '<td class="' + (d >= 0.05 ? "auf" : (d <= -0.05 ? "ab" : "")) + '">' + (d >= 0 ? "+" : "−") + dez(Math.abs(d), 1) + '</td>';
+  };
+  const g = (o, i) => o ? o[i] : null;
+  let h = '<div class="kpi ant"><h4>' + titel + '</h4><table><tr><th></th><th>мес</th><th>YtY п.</th><th>год</th><th>YtY п.</th></tr>';
+  k.lab.forEach((l, i) => {
+    h += '<tr><td class="l"><span style="background:' + AFARB[i] + '"></span>' + esc(l) + '</td><td>' + pz(g(k.m, i)) + '</td>' + dp(g(k.m, i), g(k.vj, i)) +
+      '<td>' + pz(g(k.j, i)) + '</td>' + dp(g(k.j, i), g(k.vjj, i)) + '</tr>';
+  });
+  return h + '</table>' + aChart(k.a || [], k.b || []) + '<div class="note unote">% чеков · пары: светлее — год назад</div></div>';
+}
 function tagInfo() {             // день недели и номер дня в году (по дате телефона)
   const t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(t.getFullYear(), 0, 1)) / 864e5) + 1;
   return ["вс", "пн", "вт", "ср", "чт", "пт", "сб"][t.getDay()] + " · день " + n;
@@ -1231,6 +1274,8 @@ function zeigeDash() {
   const kz = (v) => v === null || v === undefined ? "—" : (Math.abs(v) >= 10000 ? nbsp(Math.round(v / 1000)) + "т" : zahl0(v));
   h += kachel3("Трафик, чеков", K.traffic, kz, kz);
   h += kachel3("Средний чек, €", K.bon, (v) => nz(v, 2), (v) => dez(v, 2) + " €");
+  h += anteilKachel("Чеки по времени", K.zeit);
+  h += anteilKachel("Чеки по сумме", K.bonber);
   h += kachel3("Доля промо", K.promo, (v) => v === null || v === undefined ? "—" : dez(v, 1) + "%", null, { inv: true, pkt: true });
   h += kachel3("MHD Rabatt, €", K.mhd, tE, tA, { inv: true, note: K.mhd.anteil_m !== null && K.mhd.anteil_m !== undefined ? dez(K.mhd.anteil_m, 2) + "% оборота месяца" : "" });
   h += kachel3("Заказы, €", K.best, tE, tA);
